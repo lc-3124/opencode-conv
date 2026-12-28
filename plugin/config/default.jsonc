@@ -13,6 +13,7 @@
   "compaction": true,
   "boost": true,
   "protocol": true,
+  "spread": true,
   "layers": {
     "main": true,
     "boost": true,

@@ -19,7 +19,36 @@ export interface RuleSections {
 
 const ANCHOR_RE = /<!--conv:([a-z-]+)-->|<!--\/conv-->/g
 
-/** 按 <!--conv:xxx--> 锚点切段；未知锚点忽略，重复锚点取第一段 */
+const HEADING_TO_SECTION: Record<string, SectionName> = {
+  工作规范: "prime",
+  术语对照: "authority",
+  输出约定: "style",
+  资料优先级: "tools",
+}
+
+/** 按二级标题切段（普通文档格式，不依赖 HTML 注释） */
+function parseHeadingSections(md: string): Record<string, string> {
+  const sections: Record<string, string> = {}
+  let current: SectionName | null = null
+  let body: string[] = []
+  const flush = (): void => {
+    if (current && !(current in sections)) sections[current] = body.join("\n").trim()
+    body = []
+  }
+  for (const line of md.split(/\r?\n/)) {
+    const heading = line.match(/^##\s+(.+?)\s*$/)
+    if (heading) {
+      flush()
+      current = HEADING_TO_SECTION[heading[1] as string] ?? null
+      continue
+    }
+    if (current) body.push(line)
+  }
+  flush()
+  return sections
+}
+
+/** 切段：优先识别分段标记，没有标记时按二级标题解析 */
 export function parseRules(md: string): RuleSections {
   const sections: Record<string, string> = {}
   const marks: { name: string; start: number; end: number }[] = []
@@ -36,6 +65,9 @@ export function parseRules(md: string): RuleSections {
     if (!(mark.name in sections) && (SECTION_NAMES as readonly string[]).includes(mark.name)) {
       sections[mark.name] = body.trim()
     }
+  }
+  if (Object.keys(sections).length === 0) {
+    Object.assign(sections, parseHeadingSections(md))
   }
   const pick = (name: SectionName): string => sections[name] ?? ""
   return {
@@ -60,7 +92,7 @@ export function defaultSections(): RuleSections {
 
 /**
  * 读取 <config>/conv/rules.md。文件缺失时按需落盘默认规则，
- * 文件损坏（没有任何锚点）时回退到内置默认，绝不因为规则缺失而不注入。
+ * 文件为空或无法切段时回退到内置默认，绝不因为规则缺失而不注入。
  */
 export function loadRules(paths: ConvPaths, options: LoadRulesOptions = {}): RuleSections {
   const writeIfMissing = options.writeIfMissing !== false

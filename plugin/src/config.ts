@@ -24,6 +24,8 @@ export interface ConvConfig {
   boost: boolean
   /** 能力选用协议段 */
   protocol: boolean
+  /** 是否在 system 的多个位置分布守卫段 */
+  spread: boolean
   /** 1.9.4 分层开关：main / boost / protocol */
   layers: {
     main: boolean
@@ -70,6 +72,7 @@ export const DEFAULT_CONFIG: ConvConfig = {
   compaction: true,
   boost: true,
   protocol: true,
+  spread: true,
   layers: { main: true, boost: true, protocol: true },
   excludeSessions: [],
   excludeProviders: [],
@@ -182,6 +185,7 @@ function coerce(base: ConvConfig, raw: Record<string, unknown>, warnings: string
   merged.compaction = bool("compaction", raw.compaction, base.compaction)
   merged.boost = bool("boost", raw.boost, base.boost)
   merged.protocol = bool("protocol", raw.protocol, base.protocol)
+  merged.spread = bool("spread", raw.spread, base.spread)
   const rawLayers = isObject(raw.layers) ? raw.layers : {}
   merged.layers = {
     main: bool("layers.main", rawLayers.main, base.layers.main),

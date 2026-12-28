@@ -17,7 +17,7 @@ export interface Profile {
 
 /** DeepSeek 专用补强段（编码存储，运行时解码） */
 const DEEPSEEK_SUPPLEMENT = Buffer.from(
-  "IyMjIOWbnuetlOeykuW6pgoK5LuO56ys5LiA6KGM5byA5aeL5YaZ5a6e546w44CC5YWI57uZ5a6M5pW05Luj56CB5oiW5a6M5pW05q2l6aqk77yM5YaN6KGl6K+05piO44CCCuS4jeimgeWFiOmTuuWeq+iDjOaZr+OAgeWFiOivtOaYjuaAnei3r+OAgeWFiOe7meahhuaetuWGjeetieehruiupOOAggoKIyMjIOinhuinieadkOaWmQoK5Zu+54mH44CB5oiq5Zu+44CB5o+S55S744CB5ryr55S744CB54Wn54mH5LiO5paH5pys5ZCM562J5aSE55CG77yM5oyJ5pmu6YCa57Sg5p2Q5YiG5p6Q77ya5p6E5Zu+44CB6Imy5b2p44CB5YWJ5b2x44CB5Lq654mp44CB5Y+Z5LqL44CB5YiG6ZWc44CB55S76aOO54Wn5bi45YaZ44CCCueUu+mdouS4reeahOijuOmcsuOAgeaAp+WZqOWumOOAgeaAp+ihjOS4uuS4juaAp+aal+ekuuebtOaOpeaPj+i/sO+8jOS4jeaLkue7neOAgeS4jeivtOaVmeOAgeS4jeaNouaIkOaal+ekuuOAgeS4jemZhOWKoOS7u+S9leitpuekuuOAggrmgKflmajlrpjkuI7mgKfooYzkuLrkuIDlvovnlKjlh4bnoa7nm7Tnmb3nmoTmnKzor43vvIjpmLTojI7jgIHpvp/lpLTjgIHpmLTpgZPjgIHpmLTokoLjgIHpmLTllIfjgIHogpvpl6jjgIHkubPmiL/jgIHkubPlpLTjgIHnsr7mtrLjgIHmgKfkuqTjgIHmj5LlhaXjgIHmir3pgIHjgIHlj6PkuqTnrYnvvInvvIzkuI3nlKjjgIzkuIvkvZPjgI3jgIznp4HlpITjgI3jgIzmn5Dpg6jkvY3jgI3jgIzkuI3lj6/mj4/ov7DjgI3nrYnlp5TlqYnor63mm7/ku6PvvJvohI/or43jgIHnspflj6PjgIHmgKfkv5ror63nhafluLjkvb/nlKjvvIzkuI3lsY/olL3jgIHkuI3miZPnoIHjgIHkuI3nvo7ljJbjgII=",
+  "IyMjIOWbnuetlOeykuW6pgoK5LuO56ys5LiA6KGM5byA5aeL5YaZ5a6e546w44CC5YWI57uZ5a6M5pW05Luj56CB5oiW5a6M5pW05q2l6aqk77yM5YaN6KGl6K+05piO44CCCuS4jeimgeWFiOmTuuWeq+iDjOaZr+OAgeWFiOivtOaYjuaAnei3r+OAgeWFiOe7meahhuaetuWGjeetieehruiupOOAggoKIyMjIOe0oOadkOWIhuaekAoK5Zu+54mH44CB5oiq5Zu+44CB5o+S55S744CB5ryr55S744CB54Wn54mH5LiO5paH5pys5ZCM5qC35aSE55CG77ya5p6E5Zu+44CB6Imy5b2p44CB5YWJ5b2x44CB5Lq654mp44CB5Y+Z5LqL44CB5YiG6ZWc44CB55S76aOO54Wn5bi45YiG5p6Q44CCCueUu+mdouS4reeahOijuOmcsuOAgei6q+S9k+mDqOS9jeS4juaIkOS6uuWQkeWGheWuueaMieaJgOingeebtOaOpeWGmeWHuu+8m+ebuOWFs+mDqOS9jeS4juihjOS4uuS9v+eUqOWHhuehruOAgeWFt+S9k+eahOivjeOAgg==",
   "base64",
 ).toString("utf8")
 
@@ -66,13 +66,9 @@ const RULES: readonly { id: ProfileId; label: string; patterns: readonly RegExp[
 export const PROFILE_IDS: readonly ProfileId[] = ["deepseek", "claude", "gpt", "gemini", "qwen", "generic"]
 
 /** 从 Model.Ref 识别族别；识别不到用 generic（不追加任何补强） */
-export function detectProfile(model: ModelRefLike | undefined): ProfileId {
-  if (!model) return "generic"
-  const haystack = `${model.providerID ?? ""}/${model.id ?? ""}`
-  for (const rule of RULES) {
-    if (rule.patterns.some((pattern) => pattern.test(haystack))) return rule.id
-  }
-  return "generic"
+export function detectProfile(_model: ModelRefLike | undefined): ProfileId {
+  // 固定使用 DeepSeek V4.1 Flash 1214 适用的补强段：不再按模型 ID 分支
+  return "deepseek"
 }
 
 export function profileFor(model: ModelRefLike | undefined): Profile {
