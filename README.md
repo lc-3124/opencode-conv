@@ -23,16 +23,16 @@
 ## 一键安装
 
 ```bash
-git clone https://github.com/[GITHUB_USER]/opencode-conv.git
+git clone https://github.com/lc-3124/opencode-conv.git
 cd opencode-conv
 ./install.sh
 ```
 
-或远程执行（把 `[GITHUB_USER]` 换成实际用户名）：
+或远程执行：
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/[GITHUB_USER]/opencode-conv/main/install.sh \
-  | bash -s -- --repo https://github.com/[GITHUB_USER]/opencode-conv.git
+curl -fsSL https://raw.githubusercontent.com/lc-3124/opencode-conv/main/install.sh \
+  | bash -s -- --repo https://github.com/lc-3124/opencode-conv.git
 ```
 
 安装完成后重启 OpenCode：

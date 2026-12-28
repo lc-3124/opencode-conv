@@ -2,7 +2,7 @@
 # opencode-conv 一键安装 / 卸载
 set -euo pipefail
 
-DEFAULT_REPO="https://github.com/[GITHUB_USER]/opencode-conv.git"
+DEFAULT_REPO="https://github.com/lc-3124/opencode-conv.git"
 ACTION="install"
 DRY_RUN=0
 PROJECT=0
