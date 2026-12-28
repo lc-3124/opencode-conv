@@ -5,7 +5,8 @@
 ## 模块
 
 - `src/index.ts`：插件入口（`define` / `setup`），注册 hook、工具、命令与 RPC。
-- `src/hooks.ts`：`session.context`、`session.prompt`、`session.compaction`、`permission.evaluate`、`shell.create.before` 五个钩子。
+- `src/hooks.ts`：`session.context`、`session.prompt`、`session.compaction`、`permission.evaluate`、`shell.create.before`，以及最终出站请求钩子 `session.http.request`。
+- `src/spread.ts` / `src/transport.ts`：分布在 system 多处与出站请求尾部的 `workspace_guard` 守卫段。
 - `src/runtime.ts`：配置、规则与状态的加载/热重载。
 - `src/inject.ts`：系统提示整理、约定块组装、附件/尾注、压缩块。
 - `src/rules.ts`：按 `<!--conv:prime|authority|style|tools-->` 锚点解析规则。
@@ -30,4 +31,4 @@
 ../install.sh
 ```
 
-许可：MIT（见 `LICENSE`）。
+许可：GPL-3.0-or-later（见 `LICENSE`；上游 MIT 声明保留在 `../LICENSES/MIT-ZXEB.txt`）。

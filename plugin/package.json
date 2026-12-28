@@ -3,7 +3,7 @@
   "version": "1.9.4",
   "description": "OpenCode 工作区约定插件：提示整理、约定注入、模型族适配与可回滚安装",
   "type": "module",
-  "license": "MIT",
+  "license": "GPL-3.0-or-later",
   "main": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",

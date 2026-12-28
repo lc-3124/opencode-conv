@@ -91,7 +91,8 @@ opencode-conv/
 │   ├── gui/  dist/
 │   ├── LICENSE
 │   └── README.md
-├── LICENSE                 # MIT
+├── LICENSES/MIT-ZXEB.txt   # 上游 MIT 声明（保留）
+├── LICENSE                 # GPL-3.0 全文
 └── README.md
 ```
 
@@ -120,4 +121,6 @@ opencode-conv/
 
 ## 许可
 
-MIT。
+本项目以 **GPL-3.0-or-later**（GNU General Public License v3 或更高版本）发布，全文见 `LICENSE`。
+
+插件本体包含来自 ZXEB 的 MIT 许可组件；其原始 MIT 声明与许可文本保留在 `LICENSES/MIT-ZXEB.txt`，依据 MIT 与 GPLv3 的兼容性并入本 GPL 项目。

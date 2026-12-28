@@ -49,6 +49,7 @@ function configSnapshot(config: ConvConfig): Record<string, unknown> {
     compaction: config.compaction,
     boost: config.boost,
     protocol: config.protocol,
+    spread: config.spread,
     layers: config.layers,
     excludeSessions: config.excludeSessions,
     excludeProviders: config.excludeProviders,
