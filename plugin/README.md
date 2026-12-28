@@ -30,4 +30,4 @@
 ../install.sh
 ```
 
-许可：MIT（见 `LICENSE`）。
+许可：GPL-3.0-or-later（见 `LICENSE`；上游 MIT 声明保留在 `../LICENSES/MIT-ZXEB.txt`）。
