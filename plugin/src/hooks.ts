@@ -6,6 +6,7 @@ import { profileFor, detectProfile } from "./profiles.ts"
 import { BOOST_MARKER, BOOST_SECTION, BOOST_TEXT } from "./boost.ts"
 import { capabilityProtocolText, CAPABILITY_SECTION, PROTOCOL_MARKER } from "./protocol.ts"
 import { SPREAD_MARKER, SPREAD_TEXT } from "./spread.ts"
+import { getArmedPreset, loadPreset } from "./presets.ts"
 import { handleHttpRequest } from "./transport.ts"
 import type { HttpRequestEventLike } from "./transport.ts"
 
@@ -36,7 +37,32 @@ export interface SystemEventLike {
   model?: ModelRefLike
   sessionID?: string
   session?: { id?: string; sessionID?: string }
+  /** OpenCode 会话消息列表，可在请求前改写 */
+  messages?: unknown
   [key: string]: unknown
+}
+
+const presetAppliedArrays = new WeakSet<object>()
+
+/** 把 /conv add 选中的预设对话列表插到当前请求消息的最前面 */
+function applySessionPreset(runtime: Runtime, event: SystemEventLike): boolean {
+  const sid = sessionIdOf(event)
+  if (!sid) return false
+  const name = getArmedPreset(runtime.paths, sid)
+  if (!name) return false
+  const preset = loadPreset(runtime.paths, name)
+  if (!preset) return false
+  const raw = event.messages
+  if (!Array.isArray(raw)) return false
+  if (presetAppliedArrays.has(raw)) return false
+  const injected = preset.messages.map((m) => ({
+    role: m.role,
+    content: [{ type: "text", text: m.content }],
+  }))
+  raw.unshift(...injected)
+  presetAppliedArrays.add(raw)
+  runtime.logger.info("preset context prepended", { sessionID: sid, preset: name, messages: injected.length })
+  return true
 }
 
 /** 按配置解析本次请求该用的补强段；profiles 关闭或族别为 generic 时返回空串 */
@@ -132,6 +158,7 @@ export function handleContext(runtime: Runtime, event: SystemEventLike): boolean
   const protocolOn = layerAllowed(runtime, event, "protocol")
   const spreadOn = active(runtime) && config.spread && layerAllowed(runtime, event, "main")
   if (!mainOn && !boostOn && !protocolOn) return false
+  const presetChanged = applySessionPreset(runtime, event)
 
   let working = parts
   let changed = false
@@ -209,12 +236,12 @@ export function handleContext(runtime: Runtime, event: SystemEventLike): boolean
     runtime.logger.info("injected spread guards", { count: positions.length, bytes: Buffer.byteLength(SPREAD_TEXT, "utf8") })
   }
 
-  if (!changed) {
+  if (!changed && !presetChanged) {
     runtime.logger.debug("system sections already present, skip")
     return false
   }
 
-  event.system = working
+  if (changed) event.system = working
   runtime.bump({
     injections: runtime.state().injections + (injectedMain || injectedBoost || injectedProtocol ? 1 : 0),
     cleanings: runtime.state().cleanings + (removed > 0 ? 1 : 0),

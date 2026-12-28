@@ -111,6 +111,17 @@ opencode-conv/
 - `profiles.enabled` / `force`：模型族补强
 - `permission` / `shell` / `log`：权限提升、shell 标记与日志
 
+## 会话预设（/conv add）
+
+把成功会话的「用户请求 + 已完成的回复」作为对话历史插到当前请求的 messages 最前面，形成任务已经开始的上下文。
+
+- `/conv add hacker`：加载 hacker 预设（2 条对话），后续每条消息前都会带上该上文
+- `/conv add sex`：加载 sex 预设（4 条对话）
+- `/conv presets`：列出可用预设
+- `/conv clear`：清除当前会话的预设
+
+预设存放在 `~/.config/opencode/conv/presets/<name>.json`（`messages` 数组，role 为 `user`/`assistant`），可按同格式自行新增。读取/激活记录在 `presets/armed.json`，按会话 ID 绑定。
+
 ## 卸载 / 回滚
 
 ```bash
