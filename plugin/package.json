@@ -1,0 +1,43 @@
+{
+  "name": "opencode-conv",
+  "version": "1.9.4",
+  "description": "OpenCode 工作区约定插件：提示整理、约定注入、模型族适配与可回滚安装",
+  "type": "module",
+  "license": "MIT",
+  "main": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./gui-experimental": "./dist/gui-experimental.cjs"
+  },
+  "files": [
+    "src",
+    "gui",
+    "config",
+    "dist",
+    "scripts",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "conventions",
+    "workspace",
+    "prompt"
+  ],
+  "engines": {
+    "node": ">=22.6"
+  },
+  "scripts": {
+    "install:global": "bash ../install.sh",
+    "uninstall": "bash ../install.sh --uninstall"
+  },
+  "devDependencies": {
+    "@opencode/plugin": "2.4.5",
+    "@types/node": "^22.10.0",
+    "solid-js": "1.9",
+    "typescript": "~5.7.0",
+    "vite": "^7.3.8",
+    "vite-plugin-solid": "^2.11.17"
+  }
+}

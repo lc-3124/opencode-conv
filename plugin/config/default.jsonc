@@ -1,0 +1,43 @@
+// opencode-conv 配置文件（JSONC，支持注释与尾逗号）
+// 本文件由 scripts/sync-defaults.mjs 从 src/config.ts 生成；改配置直接改这里即可，不会被覆盖。
+{
+  "enabled": true,
+  "mode": "append",
+  "maxBlockBytes": 8192,
+  "sanitize": {
+    "enabled": true,
+    "minKeepRatio": 0.35
+  },
+  "promptTail": true,
+  "attachRules": false,
+  "compaction": true,
+  "boost": true,
+  "protocol": true,
+  "layers": {
+    "main": true,
+    "boost": true,
+    "protocol": true
+  },
+  "excludeSessions": [],
+  "excludeProviders": [],
+  "excludeModels": [],
+  "includeModels": [],
+  "profiles": {
+    "enabled": true,
+    "force": ""
+  },
+  "permission": {
+    "escalate": "ask",
+    "actions": [
+      "*"
+    ],
+    "except": []
+  },
+  "shell": {
+    "mark": true
+  },
+  "log": {
+    "level": "info",
+    "maxBytes": 1048576
+  }
+}

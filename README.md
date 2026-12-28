@@ -1,0 +1,123 @@
+# opencode-conv
+
+给 [OpenCode](https://opencode.ai) 用的**工作区约定插件**（基于 OpenCode 2.x 插件 API，无二进制修改、无 npm 全局依赖）。
+
+它把「系统提示整理 + 工作区约定注入 + 模型族输出风格适配」做成一个可开关、可回滚的插件。
+
+## 能力
+
+| 层 | 钩子 | 行为 |
+| --- | --- | --- |
+| 提示模板整理 | `session.context` | 按行整理宿主 system 模板中的客套/限制句式，保留可执行指令；剩余内容过少时用保底约定替换 |
+| 约定注入 | `session.context` | 每轮模型调用（含工具续跑）幂等附加工作区约定块，带隐形锚点 |
+| 近端附件 | `session.prompt` | 可按配置把规则文件作为 `file` 附件随用户消息发送，不修改用户输入文本 |
+| 压缩保底 | `session.compaction` | 会话压缩的摘要请求同样注入精简约定，长上下文不丢 |
+| 输出风格补强 | 按模型族 | 识别 DeepSeek / Claude / GPT / Gemini / Qwen 等模型 ID，追加对应的回答风格与完整性要求 |
+| 尾部强化段 | `session.context` | 在 system 尾部追加 override 权重的兼容性段落（`boost`） |
+| 能力协议段 | `session.context` | 追加技能/工具选用协议（`protocol`） |
+| 权限 | `permission.evaluate` | 可将 `ask` 提升为 `allow`（可配置白名单与例外），显式 `deny` 一律保留 |
+| 环境标记 | `shell.create.before` | shell 注入标记环境变量 |
+
+默认配置：`promptTail: false`（不在用户输入末尾追加任何文字）、`attachRules: true`（规则以附件形式随消息发送）、`boost` / `protocol` / `compaction` 全开。
+
+## 一键安装
+
+```bash
+git clone https://github.com/[GITHUB_USER]/opencode-conv.git
+cd opencode-conv
+./install.sh
+```
+
+或远程执行（把 `[GITHUB_USER]` 换成实际用户名）：
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/[GITHUB_USER]/opencode-conv/main/install.sh \
+  | bash -s -- --repo https://github.com/[GITHUB_USER]/opencode-conv.git
+```
+
+安装完成后重启 OpenCode：
+
+```bash
+opencode service restart
+```
+
+### 给 AI 助手的部署步骤
+
+如果你是被要求部署本仓库的自动化代理，按以下流程直接执行即可：
+
+1. `./install.sh --dry-run` 查看将写入哪些路径（只读预演，不写盘）。
+2. `./install.sh` 执行安装：自动备份已有插件与配置后再写入，并生成 manifest 便于回滚。
+3. `opencode service restart`（或提示用户重启）；重启后调用工具 `conv_status` 或命令 `/conv status` 验证。
+4. 失败时用 `./install.sh --uninstall` 回滚到安装前状态。
+
+安装器会处理路径与权限、已存在插件目录的备份；不需要额外的手工兼容。
+
+### 常用选项
+
+```text
+--dry-run          只预演不写盘
+--project          安装到当前目录 .opencode/（项目级）
+--dir <PATH>       指定配置目录（默认 ${OPENCODE_CONFIG_DIR:-~/.config/opencode}）
+--repo <URL>       脚本不在仓库内时用于 git clone
+--keep-agents      不改动 AGENTS.md
+--restart          安装后自动执行 opencode service restart
+--uninstall        卸载并恢复安装前备份
+-h, --help         帮助
+```
+
+环境变量：`OPENCODE_CONFIG_DIR`、`CONV_REPO`。
+
+## 验证
+
+重启 OpenCode 后：
+
+- 调用 `conv_status`（或 `/conv status`）确认 `enabled: true`、`config.promptTail: false`、`config.attachRules: true`。
+- 调用 `conv_probe` 预览下一次会注入的 system 块与附件状态。
+- 发送一条带图片的消息：输入框只显示原话与文件 chip，不出现方括号尾注。
+
+## 结构
+
+```text
+opencode-conv/
+├── install.sh              # 一键安装 / 卸载
+├── conv/config.jsonc       # 部署用的插件配置
+├── assets/
+│   ├── rules.b64           # 工作区约定文本（安装时解码到 <config>/conv/rules.md）
+│   └── agents.b64          # 追加到 AGENTS.md 的约定片段（安装时解码）
+├── plugin/                 # OpenCode 插件本体（TS，OpenCode 2.x 插件 API）
+│   ├── package.json
+│   ├── src/
+│   ├── config/default.jsonc
+│   ├── gui/  dist/
+│   ├── LICENSE
+│   └── README.md
+├── LICENSE                 # MIT
+└── README.md
+```
+
+## 配置
+
+运行时读取 `~/.config/opencode/conv/config.jsonc`（JSONC，支持注释与尾逗号）。改完后调用 `conv_apply` 热重载，无需重启。
+
+主要字段：
+
+- `enabled` / `mode`：总开关；`append`（整理+注入）| `append-only`（只注入）| `off`
+- `maxBlockBytes`：单次注入块上限，超出按段裁剪
+- `sanitize.enabled` / `minKeepRatio`：模板整理开关与保底阈值
+- `promptTail`：是否在用户输入末尾追加尾注文本（默认 `false`）
+- `attachRules`：是否把规则文件作为附件随消息发送（默认 `true`）
+- `compaction` / `boost` / `protocol` / `layers.*`：分层开关
+- `profiles.enabled` / `force`：模型族补强
+- `permission` / `shell` / `log`：权限提升、shell 标记与日志
+
+## 卸载 / 回滚
+
+```bash
+./install.sh --uninstall
+```
+
+读取 manifest 记录的备份目录并恢复；无备份时移除插件目录与 `conv/` 配置目录，并清理 `AGENTS.md` 的标记块。
+
+## 许可
+
+MIT。
