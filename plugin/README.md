@@ -12,6 +12,7 @@
 - `src/rules.ts`：按 `<!--conv:prime|authority|style|tools-->` 锚点解析规则。
 - `src/profiles.ts`：按模型 ID 识别族别并追加输出风格补强。
 - `src/boost.ts` / `src/protocol.ts`：尾部强化段与能力协议段。
+- `src/presets.ts`：`/conv add <name>` 预设会话上文（预置 hacker / sex），通过 `session.context` 的 `messages` 最前面插入。
 - `src/tools.ts` / `src/command.ts`：工具（`conv_status` / `conv_apply` / `conv_revert` / `conv_probe`）与 `/conv` 命令。
 - `src/gui` / `src/rpc.ts`：GUI 面板与 RPC 状态通道。
 - `config/default.jsonc`：默认配置（部署配置见仓库根 `conv/config.jsonc`）。

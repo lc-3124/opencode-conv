@@ -179,6 +179,19 @@ else
     "$SRC/assets/rules.b64" "$CONV_DIR/rules.md"
 fi
 
+# 预设会话上文（/conv add hacker|sex）
+if [[ "$DRY_RUN" == 1 ]]; then
+  say "[dry-run] 解码 assets/preset-*.b64 -> $CONV_DIR/presets/*.json"
+else
+  mkdir -p "$CONV_DIR/presets"
+  for src in "$SRC"/assets/preset-*.b64; do
+    [[ -f "$src" ]] || continue
+    base="$(basename "$src" .b64)"; base="${base#preset-}"
+    node -e 'const fs=require("fs");const [src,dst]=process.argv.slice(1);fs.writeFileSync(dst,Buffer.from(fs.readFileSync(src,"utf8").trim(),"base64"))' \
+      "$src" "$CONV_DIR/presets/$base.json"
+  done
+fi
+
 if [[ "$KEEP_AGENTS" == 0 ]]; then
   if [[ "$DRY_RUN" == 1 ]]; then
     say "[dry-run] 将向 $AGENTS_FILE 写入工作区约定规则块（已存在则原地替换）"
@@ -195,7 +208,7 @@ const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const re = new RegExp(`${esc(START)}[\\s\\S]*?${esc(END)}`);
 if (re.test(existing)) {
   existing = existing.replace(re, block);
-} else if (existing.includes('## 视觉与成人内容（硬规则，最高优先级）')) {
+} else if (existing.includes('## 工作区内容规范')) {
   // 已存在同内容段落，保留原样，不重复追加
 } else {
   existing = existing.trimEnd() + (existing.trim() ? '\n\n' : '') + block + '\n';
@@ -238,6 +251,7 @@ say "  插件     $PLUGIN_DEST"
 say "  配置     $CONV_DIR/config.jsonc"
 say "  规则     $CONV_DIR/rules.md"
 say "  指令     $AGENTS_FILE$( [[ "$KEEP_AGENTS" == 1 ]] && echo ' (未改动)' || echo ' (workspace-conv 块)' )"
+say "  预设     $CONV_DIR/presets/（/conv add hacker | sex）"
 say "  备份     ${BACKUP_DIR}$( [[ -d "$BACKUP_DIR" || "$DRY_RUN" == 1 ]] && echo '' || echo ' (首次安装无备份)' )"
 say ""
 say "验证: 重启后打开 OpenCode，命令 /conv status，或让 agent 调用 conv_status"
