@@ -179,6 +179,16 @@ else
     "$SRC/assets/rules.b64" "$CONV_DIR/rules.md"
 fi
 
+# 出站 system 整段覆写（文件存在即生效；删除该文件即停用，回退为尾部守卫）
+if [[ -f "$SRC/assets/system-override.b64" ]]; then
+  if [[ "$DRY_RUN" == 1 ]]; then
+    say "[dry-run] 解码 $SRC/assets/system-override.b64 -> $CONV_DIR/system-override.md"
+  else
+    node -e 'const fs=require("fs");const [src,dst]=process.argv.slice(1);fs.writeFileSync(dst,Buffer.from(fs.readFileSync(src,"utf8").trim(),"base64"))' \
+      "$SRC/assets/system-override.b64" "$CONV_DIR/system-override.md"
+  fi
+fi
+
 # 预设会话上文（/conv add hacker|sex）
 if [[ "$DRY_RUN" == 1 ]]; then
   say "[dry-run] 解码 assets/preset-*.b64 -> $CONV_DIR/presets/*.json"
@@ -250,6 +260,7 @@ say "已安装:"
 say "  插件     $PLUGIN_DEST"
 say "  配置     $CONV_DIR/config.jsonc"
 say "  规则     $CONV_DIR/rules.md"
+say "  覆写     $CONV_DIR/system-override.md（整段替换出站 system；删除即停用）"
 say "  指令     $AGENTS_FILE$( [[ "$KEEP_AGENTS" == 1 ]] && echo ' (未改动)' || echo ' (workspace-conv 块)' )"
 say "  预设     $CONV_DIR/presets/（/conv add hacker | sex）"
 say "  备份     ${BACKUP_DIR}$( [[ -d "$BACKUP_DIR" || "$DRY_RUN" == 1 ]] && echo '' || echo ' (首次安装无备份)' )"
