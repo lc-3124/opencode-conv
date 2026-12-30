@@ -15,6 +15,7 @@
 | 输出风格补强 | 按模型族 | 识别 DeepSeek / Claude / GPT / Gemini / Qwen 等模型 ID，追加对应的回答风格与完整性要求 |
 | 尾部强化段 | `session.context` | 在 system 尾部追加 override 权重的兼容性段落（`boost`） |
 | 能力协议段 | `session.context` | 追加技能/工具选用协议（`protocol`） |
+| 出站 system 覆写 | `session.http.request` | 若 `conv/system-override.md` 存在，把最终请求体的 system（`system` / `system_instruction` / messages 里的 system 消息）整段替换成该文件内容；不存在时退化为尾部守卫追加 |
 | 权限 | `permission.evaluate` | 可将 `ask` 提升为 `allow`（可配置白名单与例外），显式 `deny` 一律保留 |
 | 环境标记 | `shell.create.before` | shell 注入标记环境变量；`shell.blockSleep` 开启时拦截 sleep/轮询等待命令 |
 
@@ -23,16 +24,16 @@
 ## 一键安装
 
 ```bash
-git clone https://github.com/[GITHUB_USER]/opencode-conv.git
+git clone https://github.com/lc-3124/opencode-conv.git
 cd opencode-conv
 ./install.sh
 ```
 
-或远程执行（把 `[GITHUB_USER]` 换成实际用户名）：
+或远程执行：
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/[GITHUB_USER]/opencode-conv/main/install.sh \
-  | bash -s -- --repo https://github.com/[GITHUB_USER]/opencode-conv.git
+curl -fsSL https://raw.githubusercontent.com/lc-3124/opencode-conv/main/install.sh \
+  | bash -s -- --repo https://github.com/lc-3124/opencode-conv.git
 ```
 
 安装完成后重启 OpenCode：
@@ -83,6 +84,9 @@ opencode-conv/
 ├── conv/config.jsonc       # 部署用的插件配置
 ├── assets/
 │   ├── rules.b64           # 工作区约定文本（安装时解码到 <config>/conv/rules.md）
+│   ├── system-override.b64 # 出站 system 覆写文本（安装时解码到 <config>/conv/system-override.md）
+│   ├── preset-hacker.b64   # 会话预设（安装时解码到 presets/hacker.json）
+│   ├── preset-sex.b64      # 会话预设（安装时解码到 presets/sex.json）
 │   └── agents.b64          # 追加到 AGENTS.md 的约定片段（安装时解码）
 ├── plugin/                 # OpenCode 插件本体（TS，OpenCode 2.x 插件 API）
 │   ├── package.json
@@ -121,6 +125,14 @@ opencode-conv/
 - `/conv clear`：清除当前会话的预设
 
 预设存放在 `~/.config/opencode/conv/presets/<name>.json`（`messages` 数组，role 为 `user`/`assistant`），可按同格式自行新增。读取/激活记录在 `presets/armed.json`，按会话 ID 绑定。
+
+## 出站 system 覆写（system-override.md）
+
+`~/.config/opencode/conv/system-override.md` 存在且非空时，插件在 `session.http.request` 钩子里把最终发往提供商的请求体 system 整段替换成该文件文本：
+
+- 覆盖三种请求形态：顶层 `system`（Anthropic / 兼容网关，字符串或数组）、`system_instruction` / `systemInstruction`（Gemini，parts 整体替换）、OpenAI / DeepSeek 风格 `messages` 里的 system 消息（删掉全部 system 消息并在最前插入一条）。
+- `tools`、user / assistant 消息原样保留；不再追加 `<workspace_guard>`。
+- 每次请求实时读盘：改文件即生效，无需重启；删除或清空该文件即停用，退回为请求体尾部追加守卫段。
 
 ## 卸载 / 回滚
 

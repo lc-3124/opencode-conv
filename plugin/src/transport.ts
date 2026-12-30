@@ -1,3 +1,6 @@
+import { existsSync, readFileSync } from "node:fs"
+import { homedir } from "node:os"
+import { join } from "node:path"
 import { SPREAD_MARKER, SPREAD_TEXT } from "./spread.ts"
 
 export interface HttpRequestEventLike {
@@ -30,6 +33,61 @@ function appendToContent(content: unknown, text: string): unknown {
  * 这样即使宿主或网关在 session.context 之后又往 system/messages 尾部挂了内容，
  * 最终请求的最末尾仍是工作区守卫段。
  */
+
+/** 存在即全量替换最终请求体里的 system；不存在时保持原有尾部守卫行为 */
+export function readSystemOverride(): string | null {
+  const home = process.env.HOME || homedir()
+  const file = join(home, ".config/opencode/conv/system-override.md")
+  try {
+    if (!existsSync(file)) return null
+    const text = readFileSync(file, "utf8")
+    return text.trim().length > 0 ? text : null
+  } catch {
+    return null
+  }
+}
+
+function applySystemOverride(body: Record<string, unknown>, text: string): boolean {
+  let changed = false
+  let hasTopLevel = false
+
+  if ("system" in body && body.system !== undefined) {
+    hasTopLevel = true
+    if (typeof body.system === "string") {
+      if (body.system !== text) {
+        body.system = text
+        changed = true
+      }
+    } else if (Array.isArray(body.system)) {
+      body.system = [{ type: "text", text }]
+      changed = true
+    }
+  }
+
+  for (const key of ["system_instruction", "systemInstruction"]) {
+    const sys = body[key]
+    if (!sys || typeof sys !== "object") continue
+    const record = sys as Record<string, unknown>
+    if (!Array.isArray(record.parts)) continue
+    hasTopLevel = true
+    record.parts = [{ text }]
+    changed = true
+  }
+
+  if (!hasTopLevel && Array.isArray(body.messages)) {
+    const msgs = body.messages as Record<string, unknown>[]
+    const rest = msgs.filter((m) => !(m && m.role === "system"))
+    const onlyOne = rest.length + 1 === msgs.length
+    const first = msgs[0]
+    if (!(onlyOne && first && first.role === "system" && first.content === text)) {
+      body.messages = [{ role: "system", content: text }, ...rest]
+      changed = true
+    }
+  }
+
+  return changed
+}
+
 export async function handleHttpRequest(event: HttpRequestEventLike): Promise<boolean> {
   const req = event.request
   if (!req || typeof req.clone !== "function") return false
@@ -46,6 +104,16 @@ export async function handleHttpRequest(event: HttpRequestEventLike): Promise<bo
   }
 
   let changed = false
+
+  const override = readSystemOverride()
+  if (override !== null) {
+    if (!applySystemOverride(body, override)) return false
+    const headers = new Headers(req.headers)
+    headers.delete("content-length")
+    headers.delete("content-encoding")
+    event.request = new Request(req, { headers, body: JSON.stringify(body) })
+    return true
+  }
 
   // 顶层 system（Anthropic / 兼容网关）
   if (typeof body.system === "string") {
