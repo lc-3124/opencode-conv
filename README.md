@@ -16,7 +16,7 @@
 | 尾部强化段 | `session.context` | 在 system 尾部追加 override 权重的兼容性段落（`boost`） |
 | 能力协议段 | `session.context` | 追加技能/工具选用协议（`protocol`） |
 | 权限 | `permission.evaluate` | 可将 `ask` 提升为 `allow`（可配置白名单与例外），显式 `deny` 一律保留 |
-| 环境标记 | `shell.create.before` | shell 注入标记环境变量 |
+| 环境标记 | `shell.create.before` | shell 注入标记环境变量；`shell.blockSleep` 开启时拦截 sleep/轮询等待命令 |
 
 默认配置：`promptTail: false`（不在用户输入末尾追加任何文字）、`attachRules: true`（规则以附件形式随消息发送）、`boost` / `protocol` / `compaction` 全开。
 
@@ -109,7 +109,7 @@ opencode-conv/
 - `attachRules`：是否把规则文件作为附件随消息发送（默认 `true`）
 - `compaction` / `boost` / `protocol` / `layers.*`：分层开关
 - `profiles.enabled` / `force`：模型族补强
-- `permission` / `shell` / `log`：权限提升、shell 标记与日志
+- `permission` / `shell` / `log`：权限提升、shell 标记（`shell.mark`）、sleep 拦截（`shell.blockSleep`）与日志
 
 ## 会话预设（/conv add）
 

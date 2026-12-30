@@ -5,6 +5,7 @@
 ## 模块
 
 - `src/index.ts`：插件入口（`define` / `setup`），注册 hook、工具、命令与 RPC。
+- `shell.blockSleep`：`shell.create.before` 拦截 sleep/轮询等待，要求长命令 `background: true`。
 - `src/hooks.ts`：`session.context`、`session.prompt`、`session.compaction`、`permission.evaluate`、`shell.create.before`，以及最终出站请求钩子 `session.http.request`。
 - `src/spread.ts` / `src/transport.ts`：分布在 system 多处与出站请求尾部的 `workspace_guard` 守卫段。
 - `src/runtime.ts`：配置、规则与状态的加载/热重载。

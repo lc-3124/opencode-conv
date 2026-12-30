@@ -35,7 +35,8 @@
     "except": []
   },
   "shell": {
-    "mark": true
+    "mark": true,
+    "blockSleep": true
   },
   "log": {
     "level": "info",

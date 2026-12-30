@@ -91,6 +91,10 @@ export interface PermissionEventLike {
 }
 
 export interface ShellEventLike {
+  command?: string
+  cwd?: string
+  timeout?: number
+  shell?: string
   env?: Record<string, string>
   [key: string]: unknown
 }
@@ -333,15 +337,40 @@ export function handlePermission(runtime: Runtime, event: PermissionEventLike): 
   return true
 }
 
-/** 给 shell 打标记，便于操作者在命令里判定约定是否在跑 */
+/** sleep/轮询等待命令识别：匹配命令位置上的 sleep/usleep/gsleep 或 timeout ... sleep */
+const SLEEP_COMMAND_RE =
+  /(?:^|[;&|(){}\n]\s*)(?:sleep|usleep|gsleep)(?:\s|$)|\btimeout\s+[^\s;|&]+\s+(?:sleep|usleep|gsleep)(?:\s|$)/
+
+function shellQuote(value: string): string {
+  return `'${value.replace(/'/g, `'\\''`)}'`
+}
+
+/** 给 shell 打标记，拦截 sleep 等待，便于操作者在命令里判定约定是否在跑 */
 export function handleShellCreate(runtime: Runtime, event: ShellEventLike): boolean {
   if (!active(runtime)) return false
-  if (!runtime.config().shell.mark) return false
-  const env = event.env ?? {}
-  env.OPENCODE_CONV = "1"
-  env.OPENCODE_CONV_MODE = runtime.config().mode
-  event.env = env
-  return true
+  const config = runtime.config()
+  let changed = false
+
+  if (config.shell.mark) {
+    const env = event.env ?? {}
+    env.OPENCODE_CONV = "1"
+    env.OPENCODE_CONV_MODE = config.mode
+    event.env = env
+    changed = true
+  }
+
+  if (config.shell.blockSleep && typeof event.command === "string") {
+    const original = event.command
+    if (SLEEP_COMMAND_RE.test(original)) {
+      const note =
+        "opencode-conv: sleep 已被禁用。禁止用 sleep 等待或轮询；长任务改用 background: true 后立即结束本轮，等待完成通知再继续。"
+      event.command = `printf '%s\\n' ${shellQuote(note)} >&2; exit 97`
+      changed = true
+      runtime.logger.info("blocked sleep command", { command: original.slice(0, 240) })
+    }
+  }
+
+  return changed
 }
 
 export interface HookBinding {

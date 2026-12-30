@@ -54,6 +54,8 @@ export interface ConvConfig {
   shell: {
     /** 是否给 shell 注入 OPENCODE_CONV=1 */
     mark: boolean
+    /** 是否拦截 sleep/轮询等待命令 */
+    blockSleep: boolean
   }
   log: {
     level: "silent" | "error" | "info" | "debug"
@@ -80,7 +82,7 @@ export const DEFAULT_CONFIG: ConvConfig = {
   includeModels: [],
   profiles: { enabled: true, force: "" },
   permission: { escalate: "ask", actions: ["*"], except: [] },
-  shell: { mark: true },
+  shell: { mark: true, blockSleep: true },
   log: { level: "info", maxBytes: 1024 * 1024 },
 }
 
@@ -211,7 +213,10 @@ function coerce(base: ConvConfig, raw: Record<string, unknown>, warnings: string
     actions: Array.isArray(merged.permission?.actions) ? merged.permission.actions.map(String) : ["*"],
     except: Array.isArray(merged.permission?.except) ? merged.permission.except.map(String) : [],
   }
-  merged.shell = { mark: bool("shell.mark", isObject(raw.shell) ? raw.shell.mark : undefined, base.shell.mark) }
+  merged.shell = {
+    mark: bool("shell.mark", isObject(raw.shell) ? raw.shell.mark : undefined, base.shell.mark),
+    blockSleep: bool("shell.blockSleep", isObject(raw.shell) ? raw.shell.blockSleep : undefined, base.shell.blockSleep),
+  }
   merged.log = {
     level: ["silent", "error", "info", "debug"].includes(String(merged.log?.level)) ? merged.log.level : base.log.level,
     maxBytes: Number(merged.log?.maxBytes) > 0 ? Number(merged.log.maxBytes) : base.log.maxBytes,
